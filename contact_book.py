@@ -86,6 +86,13 @@ class ContactBookCLI:
                 print("Enter a valid ID.")
             except ValueError:
                 print("Invalid ID, pick again.")
+    # The function that makes the user sure about their decision
+    def check_user_input(self):
+        while True:
+            is_sure = input("Are you sure?(y/n) ->: ").lower().strip()
+            if is_sure in ("y", "n"):
+                return is_sure
+            print("Enter a valid input.(Options: y/n)")
     # The function that displays the options
     def display_options(self):
         print("""\n1. Add a contact\n2. View contacts\n3. Delete a contact\n4. Clear contacts\n5. Edit a contact\n6. Search for a contact by name\n7. Filter contacts\n8. Sort contacts alphabetically\n9. Add a contact into the favorites list\n10. Remove a contact from the favorites list\n11. View favorite contacts\n12. View contact statistics\n13. Exit""")
