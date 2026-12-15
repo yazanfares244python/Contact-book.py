@@ -43,13 +43,12 @@ class ContactBook:
             return
         print("\nContacts: \n")
         for contact_info in self.contacts:
-            for contact_info_key, contact_info_value in contact_info.items():
-                if key is None or (filter == "search" and contact_info[key] == value) or (filter == "filter" and value in contact_info[key]):
-                    if contact_info_key == "Favorite":
-                        print(f"{contact_info_key} -> {"\u274C" if not contact_info_value else '\u2B50'}")
-                    else:
-                        print(f"{contact_info_key} -> {contact_info_value if contact_info_value else 'N/A'}")
-                    print()
+            if key is None or (filter == "search" and contact_info[key] == value) or (filter == "filter" and value in contact_info[key]):
+                print(f"{contact_info['ID']}) {contact_info['Name']} {self.convert_empty_value(contact_info, 'Category')}  {self.convert_empty_value(contact_info, 'Email')}  {self.convert_empty_value(contact_info, 'Phone number')} {self.convert_empty_value(contact_info, 'Address')} {self.convert_empty_value(contact_info, 'Note')} {'\u274c' if contact_info['Favorite'] else '\u2b50'} {contact_info['Creation date']} {self.convert_empty_value(contact_info, 'Modification date')}")
+    # The function that temporarily converts an empty value into N/A for displaying
+    def convert_empty_value(self, contact_info: dict, key: str) -> str:
+        if not contact_info[key]:
+            return "N/A"
     # The function that deletes a contact
     def delete_contact(self, id_function, check_user_function):
         if not self.contacts:
@@ -60,13 +59,16 @@ class ContactBook:
         if check_user_function() == 'n':
             print("\nOk we will proceed as usual.")
             return
-        for id, contact_info in enumerate(self.contacts, start=1):
-            if id != contact_info["ID"]:
-                contact_info["ID"] = id
+        for contact_info in self.contacts:
             if contact_info["ID"] == contact_id:
                 self.contacts.remove(contact_info)
                 print(f"\nThe contact with the contact ID {contact_id} has been deleted.")
                 break
+        self.reload_ids()
+    # The function that reloads the ID's 
+    def reload_ids(self):
+        for id, contact_info in enumerate(self.contacts):
+            contact_info["ID"] = id
     # The function that clears the entire contact book
     def clear_contacts(self, check_user_function):
         if not self.contacts:
@@ -121,7 +123,38 @@ class ContactBook:
             print("\nNo data found.")
             return
         self.contacts = sorted(self.contacts, key=lambda contact_info: contact_info["Name"])
+        self.reload_ids()
         print("\nThe contacts has been alphaetically sorted.")
+    # The function that handles the favorite contacts responsibilities such as adding, removing and viewing
+    def favorite_function(self, id_function, operation: str):
+        if not self.contacts:
+            print("\nNo data found.")
+            return
+        if operation == 'add':
+            self.display_contacts()
+            contact_id = id_function(self.contacts)
+            for contact_info in self.contacts:
+                if contact_id == contact_info["ID"]:
+                    if contact_info['Favorite']:
+                        print("\nThe contact is already a favorite.")
+                        break
+                    contact_info["Favorite"] = True
+        if not [contact_info for contact_info in self.contacts if contact_info["Favorite"]]:
+            print("\nNo favorite contacts found.")
+            return
+        if operation == 'view':
+            self.display_contacts(None, "Favorite", True)
+            return
+        if operation == 'remove':
+            self.display_contacts()
+            contact_id = id_function(self.contacts)
+            for contact_info in self.contacts:
+                if contact_id == contact_info["ID"]:
+                    if not contact_info['Favorite']:
+                        print("\nThe contact is already not a favorite.")
+                        break
+                    contact_info["Favorite"] = False
+    # The function that displays the 
 # The class that is responsible for the CLI commands which are mostly user inputs
 class ContactBookCLI:
     # Initialized attributes that will be used in this class
