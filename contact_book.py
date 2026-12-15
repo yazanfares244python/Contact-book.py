@@ -11,7 +11,7 @@ class Contact(BaseModel):
     name: str = Field(min_length=1)
     category: str | None = None
     phone_num: PhoneNumber
-    email: EmailStr
+    email: EmailStr | None = None
     address: str | None = None
     note: str | None = None
     favorite: bool = False
@@ -31,7 +31,7 @@ class ContactBook:
         address = contact_function("address of the contact(Optional)", "address")
         note = contact_function("note for the contact(Optional)", "note")
         if any(contact_info["Phone number"] == phone_num and contact_info["Email"] == email for contact_info in self.contacts):
-            print("\nContact information already found.")
+            print("\nContact information with the same phone number and email already found.")
             return
         contact_info = {"ID": len(self.contacts)+1, "Name": name, "Category": category, "Email": email, "Phone number": phone_num, "Address": address, "Note": note, "Favorite": False, "Creation date": datetime.now(), "Modification date": None}
         self.contacts.append(contact_info)
@@ -47,9 +47,9 @@ class ContactBook:
                 if key is None or (filter == "search" and contact_info[key] == value) or (filter == "filter" and value in contact_info[key]):
                     if contact_info_key == "Favorite":
                         print(f"{contact_info_key} -> {"\u274C" if not contact_info_value else '\u2B50'}")
-                        continue
-                    print(f"{contact_info_key} -> {contact_info_value if contact_info_value else 'N/A'}")
-            print()
+                    else:
+                        print(f"{contact_info_key} -> {contact_info_value if contact_info_value else 'N/A'}")
+                    print()
     # The function that deletes a contact
     def delete_contact(self, id_function, check_user_function):
         if not self.contacts:
@@ -110,14 +110,18 @@ class ContactBook:
             print("\nNo data found.")
             return
         attribute = attribute_function()
-        if attribute in ("Email", "Phone number"):
-            print("\nUnfilterable attribute.")
-            return
         contact_attribute = contact_function(f"{attribute.lower()} to filter the contacts", attribute.lower())
         if all(contact_attribute not in contact_info[attribute] for contact_info in self.contacts):
             print("\nNo filtered data found.")
             return
         self.display_contacts("filter", attribute, contact_attribute)
+    # The function that sorts the contacts alphabetically
+    def sort_contacts(self):
+        if not self.contacts:
+            print("\nNo data found.")
+            return
+        self.contacts = sorted(self.contacts, key=lambda contact_info: contact_info["Name"])
+        print("\nThe contacts has been alphaetically sorted.")
 # The class that is responsible for the CLI commands which are mostly user inputs
 class ContactBookCLI:
     # Initialized attributes that will be used in this class
@@ -193,6 +197,8 @@ class ContactBookCLI:
                 self.contact_book.search_contact(self.user_input)
             elif option == '7':
                 self.contact_book.filter_contacts(self.user_input, self.attribute_input)
+            elif option == '8':
+                self.contact_book.sort_contacts()
 # The class that is responsible for the JSON data saving/parsing
 class ContactBookJSON:
     pass
