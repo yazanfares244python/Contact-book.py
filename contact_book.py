@@ -24,9 +24,9 @@ class ContactBook:
         self.contacts = []
     # The function that adds a contact
     def add_contact(self, contact_function):
-        name = contact_function("name of the contact")
+        name = contact_function("name of the contact", "name")
         phone_num = contact_function("phone number of the contact(starting with a +)")
-        category = contact_function("category of the contact(Optional)(Family, Work, etc.)")
+        category = contact_function("category of the contact(Optional)(Family, Work, etc.)", "category")
         email = contact_function("email of the contact(Optional)")
         address = contact_function("address of the contact(Optional)")
         note = contact_function("note for the contact(Optional)")
@@ -45,7 +45,10 @@ class ContactBook:
         for contact_info in self.contacts:
             print()
             for contact_info_key, contact_info_value in contact_info.items():
-                print(f"{contact_info_key} -> {contact_info_value if contact_info_value else 'N/A'}")
+                if contact_info_key == "Favorite":
+                    print(f"{contact_info_key} -> {"\u274C" if not contact_info_value else '\u2B50'}")
+                else:
+                    print(f"{contact_info_key} -> {contact_info_value if contact_info_value else 'N/A'}")
 # The class that is responsible for the CLI commands which are mostly user inputs
 class ContactBookCLI:
     # Initialized attributes that will be used in this class
@@ -64,14 +67,14 @@ class ContactBookCLI:
             return True
         return False
     # The function that asks the user for an input
-    def user_input(self, text: str):
+    def user_input(self, text: str = "", parameter: str | None = None,):
         while True:
             try:
                 user_input = input(f"Enter the {text} ->: ").strip()
                 if self.validate_input(user_input, text):
-                    return user_input 
+                    return user_input if parameter is None else user_input.capitalize()
                 print("Enter a valid input.")   
-            except NumberParseException as e:
+            except (NumberParseException, EmailNotValidError) as e:
                 print(f"{e}")
     # The function that displays the options
     def display_options(self):
@@ -85,6 +88,8 @@ class ContactBookCLI:
             option = input('Enter your option(1-13) ->: ').strip()
             if option == '1':
                 self.contact_book.add_contact(self.user_input)
+            elif option == '2':
+                self.contact_book.display_contacts()
 # The class that is responsible for the JSON data saving/parsing
 class ContactBookJSON:
     pass
