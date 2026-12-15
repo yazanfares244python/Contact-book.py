@@ -154,7 +154,15 @@ class ContactBook:
                         print("\nThe contact is already not a favorite.")
                         break
                     contact_info["Favorite"] = False
-    # The function that displays the 
+    # The function that displays the statistics
+    def display_stats(self):
+        if not self.contacts:
+            print("\nNo data found.")
+            return
+        print(f"""
+Number of contacts found -> {len(self.contacts)}
+Number of favorite contacts found -> {len([contact_info for contact_info in self.contacts if contact_info['Favorite']])}
+Number of modified contacts found -> {len([contact_info for contact_info in self.contacts if contact_info['Modification date'] is not None])}""")
 # The class that is responsible for the CLI commands which are mostly user inputs
 class ContactBookCLI:
     # Initialized attributes that will be used in this class
@@ -232,6 +240,15 @@ class ContactBookCLI:
                 self.contact_book.filter_contacts(self.user_input, self.attribute_input)
             elif option == '8':
                 self.contact_book.sort_contacts()
+            elif option == '9':
+                self.contact_book.favorite_function(self.id_input, "add")
+            elif option == '10':
+                self.contact_book.favorite_function(self.id_input, "remove")
+            elif option == '11':
+                self.contact_book.favorite_function(None, "view")
+            elif option == '12':
+                self.contact_book.display_stats(self)
+            
 # The class that is responsible for the JSON data saving/parsing
 class ContactBookJSON:
     pass
