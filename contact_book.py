@@ -44,10 +44,10 @@ class ContactBook:
         print("\nContacts: \n")
         for contact_info in self.contacts:
             if key is None or (filter == "search" and contact_info[key] == value) or (filter == "filter" and value in contact_info[key]):
-                print(f"{contact_info['ID']}) {contact_info['Name']} {self.convert_empty_value(contact_info, 'Category')}  {self.convert_empty_value(contact_info, 'Email')}  {self.convert_empty_value(contact_info, 'Phone number')} {self.convert_empty_value(contact_info, 'Address')} {self.convert_empty_value(contact_info, 'Note')} {'\u274c' if contact_info['Favorite'] else '\u2b50'} {contact_info['Creation date']} {self.convert_empty_value(contact_info, 'Modification date')}")
+                print(f"{contact_info['ID']}) {contact_info['Name']} {self.convert_empty_value(contact_info, 'Category')}  {self.convert_empty_value(contact_info, 'Email')}  {contact_info['Phone number']} {self.convert_empty_value(contact_info, 'Address')} {self.convert_empty_value(contact_info, 'Note')} {'\u274c' if not contact_info['Favorite'] else '\u2b50'} {contact_info['Creation date']} {self.convert_empty_value(contact_info, 'Modification date')}")
     # The function that temporarily converts an empty value into N/A for displaying
     def convert_empty_value(self, contact_info: dict, key: str) -> str:
-        if not contact_info[key]:
+        if contact_info[key] in ("", None):
             return "N/A"
     # The function that deletes a contact
     def delete_contact(self, id_function, check_user_function):
@@ -247,8 +247,25 @@ class ContactBookCLI:
             elif option == '11':
                 self.contact_book.favorite_function(None, "view")
             elif option == '12':
-                self.contact_book.display_stats(self)
+                self.contact_book.display_stats()
             
 # The class that is responsible for the JSON data saving/parsing
 class ContactBookJSON:
-    pass
+    # The function that reads the data from the file and loads it into the program
+    def read_file(self):
+        try:
+            with open("contacts.json", encoding="utf-8") as f:
+                return json.load(f)
+        except FileNotFoundError:
+            return []
+        except OSError as e:
+            print(f"\n{e}\n")
+        except json.JSONDecodeError as e:
+            pass
+    # The function that retireves the data from the program and write it into the file
+    def write_file(self, contact_list: list):
+        try:
+            with open("contacts.json", "w", encoding="utf-8") as f:
+                json.dump(contact_list, f, ensure_ascii=False, sort_keys=True, indent=4, default=datetime.isoformat)
+        except OSError as e:
+            print(f"\n{e}\n")
