@@ -50,13 +50,13 @@ class ContactBook:
                 else:
                     print(f"{contact_info_key} -> {contact_info_value if contact_info_value else 'N/A'}")
     # The function that deletes a contact
-    def delete_contact(self, id_input, check_user_input):
+    def delete_contact(self, id_function, check_user_function):
         if not self.contacts:
             print("\nNo data found.")
             return
         self.display_contacts()
-        contact_id = id_input(self.contacts)
-        if check_user_input() == 'n':
+        contact_id = id_function(self.contacts)
+        if check_user_function() == 'n':
             print("\nOk we will proceed as usual.")
             return
         for id, contact_info in enumerate(self.contacts, start=1):
@@ -67,15 +67,32 @@ class ContactBook:
                 print(f"\nThe contact with the contact ID {contact_id} has been deleted.")
                 break
     # The function that clears the entire contact book
-    def clear_contacts(self, check_user_input):
+    def clear_contacts(self, check_user_function):
         if not self.contacts:
             print("\nNo data found.")
             return
-        if check_user_input() == 'y':
+        if check_user_function() == 'y':
             self.contacts.clear()
             print("\nThe contact book has been cleared.")
             return
         print("\nOk we will proceed as usual.")
+    # The function that edits a contacts attribute
+    def edit_contact_attribute(self, id_function, attribute_function, contact_function):
+        if not self.contacts:
+            print("\nNo data found.")
+            return
+        attribute = attribute_function()
+        self.display_contacts()
+        contact_id = id_function(self.contacts)
+        for contact_info in self.contacts:
+            if contact_info["ID"] == contact_id:
+                initial_value, final_value = contact_info[attribute], contact_function(f"new version of the {attribute} for the contact with the contact ID {contact_id}", None if attribute not in ("Name", "Category") else attribute.lower())
+                if initial_value == final_value:
+                    print(f"\nThe {attribute.lower()} is already the same.")
+                    break
+                contact_info[attribute], contact_info["Modification date"] = final_value, datetime.now()
+                print(f"\nThe {attribute.lower()} of the contact with the contact ID {contact_id} has been edited.")
+                break
 # The class that is responsible for the CLI commands which are mostly user inputs
 class ContactBookCLI:
     # Initialized attributes that will be used in this class
