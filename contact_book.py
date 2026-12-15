@@ -36,6 +36,16 @@ class ContactBook:
         contact_info = {"ID": len(self.contacts)+1, "Name": name, "Category": category, "Email": email, "Phone number": phone_num, "Address": address, "Note": note, "Favorite": False, "Creation date": datetime.now(), "Modification date": None}
         self.contacts.append(contact_info)
         print(f"\nThe contact {name} has been added.")
+    # The function that displays the contacts
+    def display_contacts(self):
+        if not self.contacts:
+            print("\nNo data found.")
+            return
+        print("\nContacts: \n")
+        for contact_info in self.contacts:
+            print()
+            for contact_info_key, contact_info_value in contact_info.items():
+                print(f"{contact_info_key} -> {contact_info_value if contact_info_value else 'N/A'}")
 # The class that is responsible for the CLI commands which are mostly user inputs
 class ContactBookCLI:
     # Initialized attributes that will be used in this class
