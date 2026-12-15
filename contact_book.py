@@ -37,18 +37,19 @@ class ContactBook:
         self.contacts.append(contact_info)
         print(f"\nThe contact {name} has been added.")
     # The function that displays the contacts
-    def display_contacts(self, key=None, value=None):
+    def display_contacts(self, filter=None, key=None, value=None):
         if not self.contacts:
             print("\nNo data found.")
             return
         print("\nContacts: \n")
         for contact_info in self.contacts:
             for contact_info_key, contact_info_value in contact_info.items():
-                if contact_info[key] == value:
+                if key is None or (filter == "search" and contact_info[key] == value) or (filter == "filter" and value in contact_info[key]):
                     if contact_info_key == "Favorite":
                         print(f"{contact_info_key} -> {"\u274C" if not contact_info_value else '\u2B50'}")
                         continue
                     print(f"{contact_info_key} -> {contact_info_value if contact_info_value else 'N/A'}")
+            print()
     # The function that deletes a contact
     def delete_contact(self, id_function, check_user_function):
         if not self.contacts:
@@ -102,7 +103,21 @@ class ContactBook:
         if all(contact_info["Name"] != contact_name for contact_info in self.contacts):
             print("\nNo such contact found.")
             return
-        self.display_contacts("Name", contact_name)
+        self.display_contacts("search", "Name", contact_name)
+    # The function that filters the contacts
+    def filter_contacts(self, contact_function, attribute_function):
+        if not self.contacts:
+            print("\nNo data found.")
+            return
+        attribute = attribute_function()
+        if attribute in ("Email", "Phone number"):
+            print("\nUnfilterable attribute.")
+            return
+        contact_attribute = contact_function(f"{attribute.lower()} to filter the contacts", attribute.lower())
+        if all(contact_attribute not in contact_info[attribute] for contact_info in self.contacts):
+            print("\nNo filtered data found.")
+            return
+        self.display_contacts("filter", attribute, contact_attribute)
 # The class that is responsible for the CLI commands which are mostly user inputs
 class ContactBookCLI:
     # Initialized attributes that will be used in this class
@@ -174,6 +189,10 @@ class ContactBookCLI:
                 self.contact_book.clear_contacts(self.check_user_input)
             elif option == '5':
                 self.contact_book.edit_contact_attribute(self.id_input, self.attribute_input, self.user_input)
+            elif option == '6':
+                self.contact_book.search_contact(self.user_input)
+            elif option == '7':
+                self.contact_book.filter_contacts(self.user_input, self.attribute_input)
 # The class that is responsible for the JSON data saving/parsing
 class ContactBookJSON:
     pass
