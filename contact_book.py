@@ -2,6 +2,8 @@ from datetime import datetime
 import json
 from pydantic import BaseModel, EmailStr, ValidationError, Field, PositiveInt
 from pydantic_extra_types.phone_numbers import PhoneNumber
+from phonenumbers import parse, is_valid_number, NumberParseException
+from email_validator import EmailNotValidError, validate_email
 from time import sleep
 # The class that represents the blueprint of a contact
 class Contact(BaseModel):
@@ -22,31 +24,45 @@ class ContactBook:
         self.contacts = []
     # The function that adds a contact
     def add_contact(self, contact_function):
-        name, phone_num, category, email, address, note = contact_function("Name", "name of the contact"), contact_function("Phone number", "phone number of the contact(starting with a +)"), contact_function("Category", "category of the contact(Optional)"), contact_function("Email", "email of the contact(Optional)"), contact_function("Address", "address of the contact(Optional)"), contact_function("Note", "note for the contact(Optional)")
-        if any(contact_info["Name"] == name and contact_info["Phone number"] == phone_num and contact_info["Email"] == email):
+        name = contact_function("name of the contact")
+        phone_num = contact_function("phone number of the contact(starting with a +)")
+        category = contact_function("category of the contact(Optional)(Family, Work, etc.)")
+        email = contact_function("email of the contact(Optional)")
+        address = contact_function("address of the contact(Optional)")
+        note = contact_function("note for the contact(Optional)")
+        if any(contact_info["Name"] == name and contact_info["Phone number"] == phone_num and contact_info["Email"] == email for contact_info in self.contacts):
             print("\nContact information already found.")
             return
         contact_info = {"ID": len(self.contacts)+1, "Name": name, "Category": category, "Email": email, "Phone number": phone_num, "Address": address, "Note": note, "Favorite": False, "Creation date": datetime.now(), "Modification date": None}
-        try:
-            Contact.model_validate(contact_info)
-            self.contacts.append(contact_info)
-            print(f"\nThe contact {name} has been added.")
-        except ValidationError as e:
-            print(f"\n{e}\n")
+        self.contacts.append(contact_info)
+        print(f"\nThe contact {name} has been added.")
 # The class that is responsible for the CLI commands which are mostly user inputs
 class ContactBookCLI:
     # Initialized attributes that will be used in this class
     def __init__(self):
         self.contact_book = ContactBook()
         self.contact_data = ContactBookJSON()
+    # The function that validates the input
+    def validate_input(self, user_input: str, text: str) -> bool:
+        conditions = {
+            "EmailIsValid": "email" in text and (not user_input or validate_email(user_input)),
+            "PhoneNumberIsValid": "phone number" in text and is_valid_number(parse(user_input)),
+            "NameIsNotEmpty": "name" in text and user_input,
+            "InputIsOptional": "Optional" in text
+        }
+        if any(conditions[condition] for condition in conditions.keys()):
+            return True
+        return False
     # The function that asks the user for an input
-    def user_input(self, parameter: str, text: str):
-        user_input = input(f"Enter the {text} ->: ").strip()
-        if "Optional" not in text:
-            return user_input if parameter != "Name" else user_input.capitalize()
-        if user_input:
-            return user_input
-        return None
+    def user_input(self, text: str):
+        while True:
+            try:
+                user_input = input(f"Enter the {text} ->: ").strip()
+                if self.validate_input(user_input, text):
+                    return user_input 
+                print("Enter a valid input.")   
+            except NumberParseException as e:
+                print(f"{e}")
     # The function that displays the options
     def display_options(self):
         print("""\n1. Add a contact\n2. View contacts\n3. Delete a contact\n4. Clear contacts\n5. Edit a contact\n6. Search for a contact by name\n7. Filter contacts\n8. Sort contacts alphabetically\n9. Add a contact into the favorites list\n10. Remove a contact from the favorites list\n11. View favorite contacts\n12. View contact statistics\n13. Exit""")
