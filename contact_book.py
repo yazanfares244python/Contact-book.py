@@ -25,11 +25,11 @@ class ContactBook:
     # The function that adds a contact
     def add_contact(self, contact_function):
         name = contact_function("name of the contact", "name")
-        phone_num = contact_function("phone number of the contact(starting with a +)")
+        phone_num = contact_function("phone number of the contact(starting with a +)", "phone number")
         category = contact_function("category of the contact(Optional)(Family, Work, etc.)", "category")
-        email = contact_function("email of the contact(Optional)")
-        address = contact_function("address of the contact(Optional)")
-        note = contact_function("note for the contact(Optional)")
+        email = contact_function("email of the contact(Optional)", "email")
+        address = contact_function("address of the contact(Optional)", "address")
+        note = contact_function("note for the contact(Optional)", "note")
         if any(contact_info["Phone number"] == phone_num and contact_info["Email"] == email for contact_info in self.contacts):
             print("\nContact information already found.")
             return
@@ -37,17 +37,17 @@ class ContactBook:
         self.contacts.append(contact_info)
         print(f"\nThe contact {name} has been added.")
     # The function that displays the contacts
-    def display_contacts(self):
+    def display_contacts(self, key=None, value=None):
         if not self.contacts:
             print("\nNo data found.")
             return
         print("\nContacts: \n")
         for contact_info in self.contacts:
-            print()
             for contact_info_key, contact_info_value in contact_info.items():
-                if contact_info_key == "Favorite":
-                    print(f"{contact_info_key} -> {"\u274C" if not contact_info_value else '\u2B50'}")
-                else:
+                if contact_info[key] == value:
+                    if contact_info_key == "Favorite":
+                        print(f"{contact_info_key} -> {"\u274C" if not contact_info_value else '\u2B50'}")
+                        continue
                     print(f"{contact_info_key} -> {contact_info_value if contact_info_value else 'N/A'}")
     # The function that deletes a contact
     def delete_contact(self, id_function, check_user_function):
@@ -86,13 +86,23 @@ class ContactBook:
         contact_id = id_function(self.contacts)
         for contact_info in self.contacts:
             if contact_info["ID"] == contact_id:
-                initial_value, final_value = contact_info[attribute], contact_function(f"new version of the {attribute} for the contact with the contact ID {contact_id}", None if attribute not in ("Name", "Category") else attribute.lower())
+                initial_value, final_value = contact_info[attribute], contact_function(f"new version of the {attribute.lower()} for the contact with the contact ID {contact_id}", attribute.lower())
                 if initial_value == final_value:
                     print(f"\nThe {attribute.lower()} is already the same.")
                     break
                 contact_info[attribute], contact_info["Modification date"] = final_value, datetime.now()
                 print(f"\nThe {attribute.lower()} of the contact with the contact ID {contact_id} has been edited.")
                 break
+    # The function that searches for a contact using the name
+    def search_contact(self, contact_function):
+        if not self.contacts:
+            print('\nNo data found.')
+            return
+        contact_name = contact_function("name of the contact to search it", "name")
+        if all(contact_info["Name"] != contact_name for contact_info in self.contacts):
+            print("\nNo such contact found.")
+            return
+        self.display_contacts("Name", contact_name)
 # The class that is responsible for the CLI commands which are mostly user inputs
 class ContactBookCLI:
     # Initialized attributes that will be used in this class
@@ -105,18 +115,18 @@ class ContactBookCLI:
             "EmailIsValid": "email" in text and (not user_input or validate_email(user_input)),
             "PhoneNumberIsValid": "phone number" in text and is_valid_number(parse(user_input)),
             "NameIsNotEmpty": "name" in text and user_input,
-            "InputIsOptional": "Optional" in text
+            "InputIsOptional": any(optional_input in text for optional_input in ["category", "address", "note"])
         }
         if any(conditions[condition] for condition in conditions.keys()):
             return True
         return False
     # The function that asks the user for an input
-    def user_input(self, text: str = "", parameter: str | None = None,):
+    def user_input(self, text: str, parameter: str) -> str:
         while True:
             try:
                 user_input = input(f"Enter the {text} ->: ").strip()
                 if self.validate_input(user_input, text):
-                    return user_input if parameter is None else user_input.capitalize()
+                    return user_input if parameter not in ("name", "category") else user_input.capitalize()
                 print("Enter a valid input.")   
             except (NumberParseException, EmailNotValidError) as e:
                 print(f"{e}")
@@ -131,14 +141,14 @@ class ContactBookCLI:
             except ValueError:
                 print("Invalid ID, pick again.")
     # The function that makes the user sure about their decision
-    def check_user_input(self):
+    def check_user_input(self) -> str:
         while True:
             is_sure = input("Are you sure?(y/n) ->: ").lower().strip()
             if is_sure in ("y", "n"):
                 return is_sure
             print("Enter a valid input.(Options: y/n)")
     # The function that asks for an attribute
-    def attribute_input(self):
+    def attribute_input(self) -> str:
         while True:
             attribute = input('Enter the attribute(Name, Phone number, Email, Address, Note, Category) ->: ').capitalize().strip()
             if attribute in ("Name", "Phone number", "Email", "Address", "Note", "Category"):
@@ -162,6 +172,8 @@ class ContactBookCLI:
                 self.contact_book.delete_contact(self.id_input, self.check_user_input)
             elif option == '4':
                 self.contact_book.clear_contacts(self.check_user_input)
+            elif option == '5':
+                self.contact_book.edit_contact_attribute(self.id_input, self.attribute_input, self.user_input)
 # The class that is responsible for the JSON data saving/parsing
 class ContactBookJSON:
     pass
