@@ -30,7 +30,7 @@ class ContactBook:
         email = contact_function("email of the contact(Optional)")
         address = contact_function("address of the contact(Optional)")
         note = contact_function("note for the contact(Optional)")
-        if any(contact_info["Name"] == name and contact_info["Phone number"] == phone_num and contact_info["Email"] == email for contact_info in self.contacts):
+        if any(contact_info["Phone number"] == phone_num and contact_info["Email"] == email for contact_info in self.contacts):
             print("\nContact information already found.")
             return
         contact_info = {"ID": len(self.contacts)+1, "Name": name, "Category": category, "Email": email, "Phone number": phone_num, "Address": address, "Note": note, "Favorite": False, "Creation date": datetime.now(), "Modification date": None}
@@ -120,6 +120,13 @@ class ContactBookCLI:
             if is_sure in ("y", "n"):
                 return is_sure
             print("Enter a valid input.(Options: y/n)")
+    # The function that asks for an attribute
+    def attribute_input(self):
+        while True:
+            attribute = input('Enter the attribute(Name, Phone number, Email, Address, Note, Category) ->: ').capitalize().strip()
+            if attribute in ("Name", "Phone number", "Email", "Address", "Note", "Category"):
+                return attribute
+            print("Enter a valid option.(Options: Name, Phone number, Email, Address, Note, Category)")
     # The function that displays the options
     def display_options(self):
         print("""\n1. Add a contact\n2. View contacts\n3. Delete a contact\n4. Clear contacts\n5. Edit a contact\n6. Search for a contact by name\n7. Filter contacts\n8. Sort contacts alphabetically\n9. Add a contact into the favorites list\n10. Remove a contact from the favorites list\n11. View favorite contacts\n12. View contact statistics\n13. Exit""")
@@ -134,6 +141,10 @@ class ContactBookCLI:
                 self.contact_book.add_contact(self.user_input)
             elif option == '2':
                 self.contact_book.display_contacts()
+            elif option == '3':
+                self.contact_book.delete_contact(self.id_input, self.check_user_input)
+            elif option == '4':
+                self.contact_book.clear_contacts(self.check_user_input)
 # The class that is responsible for the JSON data saving/parsing
 class ContactBookJSON:
     pass
