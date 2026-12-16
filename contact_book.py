@@ -7,16 +7,16 @@ from email_validator import EmailNotValidError, validate_email
 from time import sleep
 # The class that represents the blueprint of a contact
 class Contact(BaseModel):
-    id: PositiveInt
-    name: str = Field(min_length=1)
-    category: str | None = None
-    phone_num: PhoneNumber
-    email: EmailStr | None = None
-    address: str | None = None
-    note: str | None = None
-    favorite: bool = False
-    creation_date: datetime
-    modification_date: datetime | None = None
+    id: PositiveInt = Field(validation_alias="ID")
+    name: str = Field(min_length=1, validation_alias="Name")
+    category: str | None = Field(default=None, validation_alias="Category")
+    phone_num: PhoneNumber = Field(validation_alias="Phone number")
+    email: EmailStr | None = Field(default=None, validation_alias="Email")
+    address: str | None = Field(default=None, validation_alias="Address")
+    note: str | None = Field(default=None, validation_alias="Note")
+    favorite: bool = Field(default=False, validation_alias="Favorite")
+    creation_date: datetime = Field(validation_alias="Creation date")
+    modification_date: datetime | None = Field(default=None, validation_alias="Modification date")
 # The class that is responsible for the contact book's responsibilities such as adding, viewing, etc.
 class ContactBook:
     # Initialized variable that will be used in this class
@@ -43,12 +43,13 @@ class ContactBook:
             return
         print("\nContacts: \n")
         for contact_info in self.contacts:
-            if key is None or (filter == "search" and contact_info[key] == value) or (filter == "filter" and value in contact_info[key]):
+            if key is None or (filter == "search" and contact_info[key] == value) or (filter == "filter" and value in contact_info[key]) or (filter == "favorite" and contact_info[key] is value):
                 print(f"{contact_info['ID']}) {contact_info['Name']} {self.convert_empty_value(contact_info, 'Category')}  {self.convert_empty_value(contact_info, 'Email')}  {contact_info['Phone number']} {self.convert_empty_value(contact_info, 'Address')} {self.convert_empty_value(contact_info, 'Note')} {'\u274c' if not contact_info['Favorite'] else '\u2b50'} {contact_info['Creation date']} {self.convert_empty_value(contact_info, 'Modification date')}")
     # The function that temporarily converts an empty value into N/A for displaying
     def convert_empty_value(self, contact_info: dict, key: str) -> str:
         if contact_info[key] in ("", None):
             return "N/A"
+        return contact_info[key]
     # The function that deletes a contact
     def delete_contact(self, id_function, check_user_function):
         if not self.contacts:
@@ -67,7 +68,7 @@ class ContactBook:
         self.reload_ids()
     # The function that reloads the ID's 
     def reload_ids(self):
-        for id, contact_info in enumerate(self.contacts):
+        for id, contact_info in enumerate(self.contacts, start=1):
             contact_info["ID"] = id
     # The function that clears the entire contact book
     def clear_contacts(self, check_user_function):
@@ -139,11 +140,13 @@ class ContactBook:
                         print("\nThe contact is already a favorite.")
                         break
                     contact_info["Favorite"] = True
+                    print(f"\nThe contact has been added into the favorites list")
+                    break
         if not [contact_info for contact_info in self.contacts if contact_info["Favorite"]]:
             print("\nNo favorite contacts found.")
             return
         if operation == 'view':
-            self.display_contacts(None, "Favorite", True)
+            self.display_contacts("favorite", "Favorite", True)
             return
         if operation == 'remove':
             self.display_contacts()
@@ -154,6 +157,8 @@ class ContactBook:
                         print("\nThe contact is already not a favorite.")
                         break
                     contact_info["Favorite"] = False
+                    print("\nThe contact has been removed from the favorites list.")
+                    break
     # The function that displays the statistics
     def display_stats(self):
         if not self.contacts:
@@ -220,7 +225,7 @@ class ContactBookCLI:
     # The function that runs the program
     def run_program(self):
         print("--- CONTACT BOOK ---")
-        self.contact_book.contacts = []
+        self.contact_book.contacts = self.contact_data.read_file()
         while True:
             self.display_options()
             option = input('Enter your option(1-13) ->: ').strip()
@@ -248,20 +253,39 @@ class ContactBookCLI:
                 self.contact_book.favorite_function(None, "view")
             elif option == '12':
                 self.contact_book.display_stats()
-            
+            elif option == '13':
+                print("Ok wait a moment...")
+                sleep(1.5)
+                print("Saving data...")
+                self.contact_data.write_file(self.contact_book.contacts)
+                sleep(2)
+                print("Exiting...")
+                sleep(1.5)
+                break
+            else:
+                print("\nInvalid option.")
 # The class that is responsible for the JSON data saving/parsing
 class ContactBookJSON:
     # The function that reads the data from the file and loads it into the program
     def read_file(self):
         try:
             with open("contacts.json", encoding="utf-8") as f:
-                return json.load(f)
+                contact_data = json.load(f)
+                if type(contact_data) is not list:
+                    return []
+                for contact_info in contact_data:
+                    Contact.model_validate(contact_info)
+                return contact_data        
         except FileNotFoundError:
             return []
-        except OSError as e:
+        except (OSError, ValidationError) as e:
+            print(f"\n{e}\n")
+        except ValueError as e:
             print(f"\n{e}\n")
         except json.JSONDecodeError as e:
-            pass
+            print(f"\n{e}\nIt seems that the file has corrupted JSON data, this could occur if the creator of this program has updated the structure of the JSON parsing.\nTherefore the expenses will be reset.\nWe thank you for your understanding.\n")
+            return []
+        
     # The function that retireves the data from the program and write it into the file
     def write_file(self, contact_list: list):
         try:
