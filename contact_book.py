@@ -113,9 +113,6 @@ class ContactBook:
             print("\nNo data found.")
             return
         attribute = attribute_function()
-        if attribute in ("Phone number", "Email"):
-            print("\nUnfilterable attribute.")
-            return
         contact_attribute = contact_function(f"{attribute.lower()} to filter the contacts", attribute.lower())
         if all(contact_attribute not in contact_info[attribute] for contact_info in self.contacts):
             print("\nNo filtered data found.")
@@ -283,6 +280,7 @@ class ContactBookJSON:
             return []
         except (OSError, ValidationError) as e:
             print(f"\n{e}\n")
+            return []
         except json.JSONDecodeError as e:
             print(f"\n{e}\nIt seems that the file has corrupted JSON data, this could occur if the creator of this program has updated the structure of the JSON parsing.\nTherefore the expenses will be reset.\nWe thank you for your understanding.\n")
             return []
